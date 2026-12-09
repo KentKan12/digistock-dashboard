@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+body {
+  font-family: var(--font-inter), var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+.font-digi-heading {
+  font-family: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.btn-digi-primary {
+  background-color: #76b947;
+  color: #111111;
+  border: 1px solid #4d7c2b;
+  font-weight: 700;
+  transition: background-color 150ms ease, transform 100ms ease;
+}
+.btn-digi-primary:hover:not(:disabled) {
+  background-color: #67a63b;
+}
+.btn-digi-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-digi-update {
+  background-color: #d9edc8;
+  color: #111111;
+  border: 1px solid #76b947;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+.btn-digi-update:hover:not(:disabled) {
+  background-color: #76b947;
+  color: #111111;
+}
+
+.btn-digi-delete {
+  background-color: #d9534f;
+  color: #ffffff;
+  border: 1px solid #b52b27;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+.btn-digi-delete:hover:not(:disabled) {
+  background-color: #c9302c;
+}

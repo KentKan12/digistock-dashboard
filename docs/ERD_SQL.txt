@@ -1,0 +1,387 @@
+-- ============================================================
+
+-- ERD FINAL DIGITECH (MySQL 8.0.42)
+
+-- Disesuaikan berdasarkan diagram ERD FINAL.png
+
+-- ============================================================
+
+
+
+CREATE DATABASE IF NOT EXISTS digitech_erd;
+
+USE digitech_erd;
+
+
+
+-- ############################################################
+
+-- 1. TABEL MASTER / INDUK UTAMA
+
+-- ############################################################
+
+
+
+CREATE TABLE membership_tiers (
+
+    tier_name     VARCHAR(20) NOT NULL,
+
+    discount_pct  INT         NOT NULL,
+
+    PRIMARY KEY (tier_name)
+
+);
+
+
+
+CREATE TABLE cities (
+
+    city_id    INT          NOT NULL AUTO_INCREMENT,
+
+    city_name  VARCHAR(50)  NOT NULL,
+
+    region     VARCHAR(50)  NOT NULL,
+
+    PRIMARY KEY (city_id),
+
+    UNIQUE KEY uq_cities_city_name (city_name)
+
+);
+
+
+
+CREATE TABLE shops (
+
+    shop_id    VARCHAR(20)  NOT NULL,
+
+    shop_name  VARCHAR(100) NOT NULL,
+
+    PRIMARY KEY (shop_id)
+
+);
+
+
+
+CREATE TABLE categories (
+
+    category_id    INT          NOT NULL AUTO_INCREMENT,
+
+    category_name  VARCHAR(100) NOT NULL,
+
+    parent_id      INT          NULL,
+
+    level_no       TINYINT      NOT NULL,
+
+    PRIMARY KEY (category_id),
+
+    CONSTRAINT fk_categories_parent
+
+        FOREIGN KEY (parent_id) REFERENCES categories (category_id)
+
+);
+
+
+
+CREATE TABLE suppliers (
+
+    supplier_id    VARCHAR(20)  NOT NULL,
+
+    supplier_name  VARCHAR(100) NOT NULL,
+
+    PRIMARY KEY (supplier_id)
+
+);
+
+
+
+-- ############################################################
+
+-- 2. DOMAIN CUSTOMERS & WAREHOUSES
+
+-- ############################################################
+
+
+
+CREATE TABLE customers (
+
+    customer_id      VARCHAR(20)  NOT NULL,
+
+    full_name        VARCHAR(100) NOT NULL,
+
+    email            VARCHAR(100) NOT NULL,
+
+    membership_tier  VARCHAR(20)  NOT NULL,
+
+    PRIMARY KEY (customer_id),
+
+    UNIQUE KEY uq_customers_email (email),
+
+    CONSTRAINT fk_customers_tier
+
+        FOREIGN KEY (membership_tier) REFERENCES membership_tiers (tier_name)
+
+);
+
+
+
+CREATE TABLE customer_phones (
+
+    customer_id   VARCHAR(20) NOT NULL,
+
+    phone_number  VARCHAR(20) NOT NULL,
+
+    PRIMARY KEY (customer_id, phone_number),
+
+    CONSTRAINT fk_phones_customer
+
+        FOREIGN KEY (customer_id) REFERENCES customers (customer_id)
+
+);
+
+
+
+CREATE TABLE customer_addresses (
+
+    address_id      INT          NOT NULL AUTO_INCREMENT,
+
+    customer_id     VARCHAR(20)  NOT NULL,
+
+    street_address  VARCHAR(150) NOT NULL,
+
+    city_id         INT          NOT NULL,
+
+    PRIMARY KEY (address_id),
+
+    CONSTRAINT fk_addresses_customer
+
+        FOREIGN KEY (customer_id) REFERENCES customers (customer_id),
+
+    CONSTRAINT fk_addresses_city
+
+        FOREIGN KEY (city_id) REFERENCES cities (city_id)
+
+);
+
+
+
+CREATE TABLE warehouses (
+
+    warehouse_code  VARCHAR(20) NOT NULL,
+
+    city_id         INT         NOT NULL,
+
+    PRIMARY KEY (warehouse_code),
+
+    CONSTRAINT fk_warehouses_city
+
+        FOREIGN KEY (city_id) REFERENCES cities (city_id)
+
+);
+
+
+
+CREATE TABLE supplier_warehouses (
+
+    supplier_id     VARCHAR(20) NOT NULL,
+
+    warehouse_code  VARCHAR(20) NOT NULL,
+
+    PRIMARY KEY (supplier_id, warehouse_code),
+
+    CONSTRAINT fk_supwh_supplier
+
+        FOREIGN KEY (supplier_id) REFERENCES suppliers (supplier_id),
+
+    CONSTRAINT fk_supwh_warehouse
+
+        FOREIGN KEY (warehouse_code) REFERENCES warehouses (warehouse_code)
+
+);
+
+
+
+-- ############################################################
+
+-- 3. DOMAIN PRODUCTS & VARIANTS
+
+-- ############################################################
+
+
+
+CREATE TABLE products (
+
+    product_id        VARCHAR(20)  NOT NULL,
+
+    title             VARCHAR(255) NOT NULL,
+
+    category_id       INT          NOT NULL,
+
+    shop_id           VARCHAR(20)  NOT NULL,
+
+    rating            DECIMAL(2,1) NULL,
+
+    exact_sold_count  INT          NULL,
+
+    description       TEXT         NULL,
+
+    PRIMARY KEY (product_id),
+
+    CONSTRAINT fk_products_category
+
+        FOREIGN KEY (category_id) REFERENCES categories (category_id),
+
+    CONSTRAINT fk_products_shop
+
+        FOREIGN KEY (shop_id) REFERENCES shops (shop_id)
+
+);
+
+
+
+CREATE TABLE product_variants (
+
+    sku_id         VARCHAR(20)  NOT NULL,
+
+    product_id     VARCHAR(20)  NOT NULL,
+
+    variant_name   VARCHAR(255) NOT NULL,
+
+    variant_price  BIGINT       NOT NULL,
+
+    variant_stock  INT          NOT NULL,
+
+    PRIMARY KEY (sku_id),
+
+    CONSTRAINT fk_variants_product
+
+        FOREIGN KEY (product_id) REFERENCES products (product_id)
+
+);
+
+
+
+DROP TABLE IF EXISTS supplier_skus;
+
+CREATE TABLE supplier_skus (
+
+    supplier_id      VARCHAR(20) NOT NULL,
+
+    warehouse_code   VARCHAR(20) NOT NULL,
+
+    sku_id           VARCHAR(20) NOT NULL,
+
+    warehouse_stock  INT         NOT NULL DEFAULT 0,
+
+    lead_time_days   INT         NOT NULL,
+
+    PRIMARY KEY (supplier_id, warehouse_code, sku_id),
+
+    CONSTRAINT fk_supskus_supplier
+
+        FOREIGN KEY (supplier_id) REFERENCES suppliers (supplier_id),
+
+    CONSTRAINT fk_supskus_warehouse
+
+        FOREIGN KEY (warehouse_code) REFERENCES warehouses (warehouse_code),
+
+    CONSTRAINT fk_supskus_sku
+
+        FOREIGN KEY (sku_id) REFERENCES product_variants (sku_id)
+
+);
+
+
+
+-- ############################################################
+
+-- 4. DOMAIN ORDERS & REVIEWS
+
+-- ############################################################
+
+
+
+CREATE TABLE orders (
+
+    order_id             VARCHAR(20) NOT NULL,
+
+    customer_id          VARCHAR(20) NOT NULL,
+
+    shipping_address_id  INT         NOT NULL,
+
+    order_date           DATETIME    NOT NULL,
+
+    payment_method       VARCHAR(30) NOT NULL,
+
+    PRIMARY KEY (order_id),
+
+    CONSTRAINT fk_orders_customer
+
+        FOREIGN KEY (customer_id) REFERENCES customers (customer_id),
+
+    CONSTRAINT fk_orders_address
+
+        FOREIGN KEY (shipping_address_id) REFERENCES customer_addresses (address_id)
+
+);
+
+
+
+CREATE TABLE order_items (
+
+    order_id    VARCHAR(20) NOT NULL,
+
+    sku_id      VARCHAR(20) NOT NULL,
+
+    quantity    INT         NOT NULL,
+
+    unit_price  BIGINT      NOT NULL,
+
+    PRIMARY KEY (order_id, sku_id),
+
+    CONSTRAINT fk_items_order
+
+        FOREIGN KEY (order_id) REFERENCES orders (order_id),
+
+    CONSTRAINT fk_items_sku
+
+        FOREIGN KEY (sku_id) REFERENCES product_variants (sku_id)
+
+);
+
+
+
+CREATE TABLE reviews (
+
+    review_id     VARCHAR(20) NOT NULL,
+
+    order_id      VARCHAR(20) NOT NULL,
+
+    sku_id        VARCHAR(20) NOT NULL,
+
+    rating_score  TINYINT     NOT NULL,
+
+    review_date   DATETIME    NOT NULL,
+
+    PRIMARY KEY (review_id),
+
+    CONSTRAINT fk_reviews_order_item
+
+        FOREIGN KEY (order_id, sku_id) REFERENCES order_items (order_id, sku_id)
+
+);
+
+
+
+CREATE TABLE review_tags (
+
+    review_id   VARCHAR(20) NOT NULL,
+
+    review_tag  VARCHAR(50) NOT NULL,
+
+    PRIMARY KEY (review_id, review_tag),
+
+    CONSTRAINT fk_tags_review
+
+        FOREIGN KEY (review_id) REFERENCES reviews (review_id)
+
+);
